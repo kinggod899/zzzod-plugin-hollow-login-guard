@@ -46,6 +46,15 @@ area_list:
   area_type: text
   text: 确认
   lcs_percent: 0.7
+- area_name: 结算-失败
+  pc_rect:
+  - 850
+  - 90
+  - 1070
+  - 165
+  area_type: text
+  text: DEFEAT
+  lcs_percent: 0.7
 - area_name: 结算-继续
   pc_rect:
   - 830
@@ -54,6 +63,42 @@ area_list:
   - 1000
   area_type: text
   text: 继续
+  lcs_percent: 0.7
+- area_name: 拟态单质-标题
+  pc_rect:
+  - 690
+  - 300
+  - 1228
+  - 356
+  area_type: text
+  text: 带出的拟态单质已失活，转化为惰性单质
+  lcs_percent: 0.7
+- area_name: 拟态单质-确认
+  pc_rect:
+  - 925
+  - 798
+  - 1025
+  - 862
+  area_type: text
+  text: 确认
+  lcs_percent: 0.7
+- area_name: 竞拍卡-标题
+  pc_rect:
+  - 480
+  - 376
+  - 1000
+  - 428
+  area_type: text
+  text: 竞拍卡已转化为竞拍硬币
+  lcs_percent: 0.7
+- area_name: 竞拍卡-确认
+  pc_rect:
+  - 925
+  - 798
+  - 1250
+  - 862
+  area_type: text
+  text: 确认
   lcs_percent: 0.7
 - area_name: 仓库-放入仓库
   pc_rect:
@@ -72,4 +117,58 @@ area_list:
   - 1060
   area_type: text
   text: 返回研究站
+  lcs_percent: 0.7
+- area_name: 撤离奖励-标题
+  pc_rect:
+  - 850
+  - 385
+  - 1075
+  - 450
+  area_type: text
+  text: 撤离奖励提示
+  lcs_percent: 0.7
+- area_name: 撤离奖励-说明
+  pc_rect:
+  - 760
+  - 438
+  - 1180
+  - 495
+  area_type: text
+  text: 撤离奖励将自动转移至仓储枢纽
+  lcs_percent: 0.7
+- area_name: 撤离奖励-确认
+  pc_rect:
+  - 1040
+  - 675
+  - 1220
+  - 760
+  area_type: text
+  text: 确认
+  lcs_percent: 0.7
+- area_name: 主页面-标题
+  pc_rect:
+  - 1470
+  - 195
+  - 1640
+  - 255
+  area_type: text
+  text: 赛季委托
+  lcs_percent: 0.75
+- area_name: 主页面-前往空洞
+  pc_rect:
+  - 1300
+  - 840
+  - 1620
+  - 970
+  area_type: text
+  text: 前往空洞
+  lcs_percent: 0.7
+- area_name: 选图-前往备战
+  pc_rect:
+  - 1480
+  - 920
+  - 1740
+  - 990
+  area_type: text
+  text: 前往备战
   lcs_percent: 0.7

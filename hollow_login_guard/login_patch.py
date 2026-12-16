@@ -1,8 +1,8 @@
-"""给登录流程打补丁：落在空洞局内时先把角色带出去。
+"""给登录流程打补丁：落在空洞局内或结算/仓库时先把角色带出去。
 
 一条龙执行第一个应用前会插入「检测游戏窗口 -> 打开并进入游戏」节点，它调用
-EnterGame。EnterGame 只认大世界画面和已知弹窗，角色留在空洞类玩法局内时
-两者都不是，于是会一直重试到超时，后面的应用根本不会开始。
+EnterGame。EnterGame 只认大世界画面和已知弹窗，角色留在空洞类玩法局内、
+结算界面或结算仓库时两者都不是，于是会一直重试到超时，甚至误点继续/取消卡死。
 
 本补丁接管 EnterGame 的三个节点：
 
@@ -34,7 +34,7 @@ from one_dragon.utils.log_utils import log
 from zzz_od.operation.enter_game.enter_game import EnterGame
 
 from .exit_inside import ExitHollowInside
-from .inside_screen import is_in_hollow_inside
+from .inside_screen import is_in_hollow_exit_scene
 
 if TYPE_CHECKING:
     pass
@@ -43,17 +43,24 @@ _STATE_ATTR: str = '_hollow_login_exit_state'
 """保存原始函数与包装深度的类属性名。"""
 
 
-def _exit_if_inside(op: Operation) -> bool:
-    """画面是空洞局内就退出玩法；返回是否成功（不需要退出也算成功）。"""
+def _exit_if_inside(op: Operation) -> bool | None:
+    """画面处于空洞局内或结算/仓库流程时执行退出。
+
+    Returns:
+        None: 不在空洞退出流程内，调用方保持原有逻辑。
+        True: 已接管并成功退出回到大世界。
+        False: 退出流程失败。
+    """
     screen = op.last_screenshot
-    if not is_in_hollow_inside(op.ctx, screen):
-        return True
-    log.info('识别到角色在空洞类玩法局内，先退出玩法再继续登录流程')
+    if not is_in_hollow_exit_scene(op.ctx, screen):
+        return None
+    log.info('识别到角色在空洞类玩法局内或结算界面，先退出玩法再继续登录流程')
     ok, status = ExitHollowInside(op.ctx).run()
     if not ok:
         log.error('退出空洞局内失败：%s', status)
         return False
     log.info('已退出空洞局内：%s', status)
+    op.last_screenshot_time, op.last_screenshot = op.ctx.controller.screenshot()
     return True
 
 
@@ -74,24 +81,18 @@ def _copy_attrs(src: Callable, dst: Callable) -> None:
         node.op_method = dst
 
 
-def _wrap_check_enter_click(original: Callable) -> Callable:
-    """点击进入游戏：识别到登录成功文本时，先退出玩法再按原逻辑返回。"""
-
-    def patched(self) -> OperationRoundResult:
-        return original(self)
-
-    _copy_attrs(original, patched)
-    return patched
-
-
 def _wrap_check_screen(original: Callable) -> Callable:
     """画面识别：未知画面兜底前先退出玩法。"""
 
     def patched(self) -> OperationRoundResult:
         result = original(self)
         # 只在原逻辑准备按「未知画面」重试时才介入，其它分支保持原样。
-        if result.status == '未知画面' and _exit_if_inside(self):
-            return self.round_retry('已退出空洞局内', wait=1)
+        if result.status == '未知画面':
+            exited = _exit_if_inside(self)
+            if exited is True:
+                return self.round_retry('已退出空洞局内', wait=1)
+            if exited is False:
+                return self.round_fail('退出空洞局内失败')
         return result
 
     _copy_attrs(original, patched)
@@ -99,11 +100,15 @@ def _wrap_check_screen(original: Callable) -> Callable:
 
 
 def _wrap_wait_loading(original: Callable) -> Callable:
-    """登录成功：进节点先判一次局内。"""
+    """登录成功：进节点先判一次局内及结算/仓库。"""
 
     def patched(self) -> OperationRoundResult:
-        if not _exit_if_inside(self):
+        exited = _exit_if_inside(self)
+        if exited is False:
             return self.round_fail('退出空洞局内失败')
+        if exited is True:
+            # 刚从玩法退出来时用新轮次重截图，避免原节点拿旧截图误点左上角返回。
+            return self.round_wait('已退出空洞局内，等待确认大世界', wait=0.5)
         return original(self)
 
     _copy_attrs(original, patched)
@@ -118,7 +123,7 @@ def _patched_enter_click_status(original: Callable) -> Callable:
         # 命中「登录成功」时角色可能还在玩法局内：游戏已显示登录完成，
         # 但人不在大世界。这时先退出玩法，再照原样返回成功。
         if result.status == EnterGame.STATUS_LOGIN_SUCCESS:
-            if not _exit_if_inside(self):
+            if _exit_if_inside(self) is False:
                 return self.round_fail('退出空洞局内失败')
         return result
 
